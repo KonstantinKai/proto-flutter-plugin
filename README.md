@@ -5,7 +5,7 @@
 
 A community [WASM plugin](https://moonrepo.dev/docs/proto/wasm-plugin) for [proto](https://github.com/moonrepo/proto) that manages [Flutter](https://flutter.dev/) SDK versions.
 
-Requires [proto](https://github.com/moonrepo/proto) >= 0.47.0
+Requires [proto](https://github.com/moonrepo/proto) >= 0.56.0
 
 ## Installation
 

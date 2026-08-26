@@ -17,13 +17,19 @@ static NAME: &str = "Flutter";
 pub fn register_tool(Json(_): Json<RegisterToolInput>) -> FnResult<Json<RegisterToolOutput>> {
     Ok(Json(RegisterToolOutput {
         name: NAME.into(),
-        minimum_proto_version: Some(Version::new(0, 47, 0)),
+        minimum_proto_version: Some(Version::new(0, 56, 0)),
         type_of: PluginType::CommandLine,
         default_install_strategy: InstallStrategy::DownloadPrebuilt,
-        config_schema: Some(SchemaBuilder::build_root::<FlutterPluginConfig>()),
         self_upgrade_commands: vec!["upgrade".into(), "downgrade".into()],
         plugin_version: Version::parse(env!("CARGO_PKG_VERSION")).ok(),
         ..RegisterToolOutput::default()
+    }))
+}
+
+#[plugin_fn]
+pub fn define_tool_config(_: ()) -> FnResult<Json<DefineToolConfigOutput>> {
+    Ok(Json(DefineToolConfigOutput {
+        schema: SchemaBuilder::build_root::<FlutterPluginConfig>(),
     }))
 }
 
@@ -42,8 +48,9 @@ pub fn load_versions(Json(_): Json<LoadVersionsInput>) -> FnResult<Json<LoadVers
                 Some(version) => {
                     if version.major == 0
                         || (item.channel.eq("beta")
-                            && (version.pre.is_empty() && version.build.is_empty()))
-                        || (item.channel.eq("stable") && !version.build.is_empty())
+                            && version.prerelease.is_none()
+                            && version.build.is_none())
+                        || (item.channel.eq("stable") && version.build.is_some())
                         || check_version_for_os_and_arch(&env, &version_spec).is_err()
                         || item.channel.eq("dev")
                         || output.versions.contains(&version_spec)
@@ -100,7 +107,7 @@ pub fn download_prebuilt(
     let os = get_os_as_str(&env);
     let version = version_spec.as_version().unwrap();
     let version_as_string = version.to_string();
-    let channel = if !version.pre.is_empty() || !version.build.is_empty() {
+    let channel = if version.prerelease.is_some() || version.build.is_some() {
         "beta"
     } else {
         "stable"
@@ -108,10 +115,8 @@ pub fn download_prebuilt(
     // Flutter archives before 1.17.0 (stable) / 1.17.0-dev.3.1 (beta) used a "v" prefix
     // in the filename (e.g. flutter_macos_v1.2.1-stable.zip). Starting from 1.17.0 the
     // prefix was dropped. See https://docs.flutter.dev/release/archive
-    let version_v_prefix = if (channel == "stable"
-        && version_spec.lt(VersionSpec::parse("1.17.0").unwrap().as_ref()))
-        || (channel == "beta"
-            && version_spec.lt(VersionSpec::parse("1.17.0-dev.3.1").unwrap().as_ref()))
+    let version_v_prefix = if (channel == "stable" && *version < Version::new(1, 17, 0))
+        || (channel == "beta" && *version < Version::parse("1.17.0-dev.3.1").unwrap())
     {
         "v"
     } else {
@@ -130,13 +135,13 @@ pub fn download_prebuilt(
         {
             if arch == "arm64_" {
                 if item.arch == Some("arm64".into()) {
-                    return Some(item.sha256.clone());
+                    return Some(Checksum::sha256(item.sha256.clone()));
                 } else {
                     return None;
                 }
             }
 
-            Some(item.sha256.clone())
+            Some(Checksum::sha256(item.sha256.clone()))
         } else {
             None
         }
@@ -252,18 +257,12 @@ pub fn check_version_for_os_and_arch(
         // - Stable builds: available from 3.0.0 (first stable with arm64 archives)
         HostOS::MacOS => match env.arch {
             HostArch::Arm64
-                if !version.pre.is_empty()
-                    && version_spec.lt(VersionSpec::Semantic(SemVer(
-                        Version::parse("2.12.0-4.1.pre").ok().unwrap(),
-                    ))
-                    .as_ref()) =>
+                if version.prerelease.is_some()
+                    && *version < Version::parse("2.12.0-4.1.pre").unwrap() =>
             {
                 UnresolvedVersionSpec::parse(">=2.12.0-4.1.pre").ok()
             }
-            HostArch::Arm64
-                if version_spec
-                    .lt(VersionSpec::Semantic(SemVer(Version::new(3, 0, 0))).as_ref()) =>
-            {
+            HostArch::Arm64 if *version < Version::new(3, 0, 0) => {
                 UnresolvedVersionSpec::parse(">=3.0.0").ok()
             }
             _ => None::<UnresolvedVersionSpec>,
@@ -277,7 +276,7 @@ pub fn check_version_for_os_and_arch(
 
     match unresolved_version_spec_option {
         Some(unresolved_version_spec) => match unresolved_version_spec {
-            UnresolvedVersionSpec::Req(req) => {
+            UnresolvedVersionSpec::Requirement(req) => {
                 let arch = env.arch.to_string();
 
                 Err(plugin_err!(PluginError::Message(format!(

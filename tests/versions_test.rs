@@ -123,7 +123,7 @@ environment:
 
         let _ = plugin
             .download_prebuilt(DownloadPrebuiltInput {
-                context: ToolContext {
+                context: PluginContext {
                     version: VersionSpec::parse("2.10.5").unwrap(),
                     ..Default::default()
                 },
@@ -144,7 +144,7 @@ environment:
 
         let _ = plugin
             .download_prebuilt(DownloadPrebuiltInput {
-                context: ToolContext {
+                context: PluginContext {
                     version: VersionSpec::parse("2.11.0-4.0.pre").unwrap(),
                     ..Default::default()
                 },
@@ -165,7 +165,7 @@ environment:
 
         let _ = plugin
             .download_prebuilt(DownloadPrebuiltInput {
-                context: ToolContext {
+                context: PluginContext {
                     version: VersionSpec::parse("latest").unwrap(),
                     ..Default::default()
                 },
@@ -186,7 +186,7 @@ environment:
 
         let _ = plugin
             .download_prebuilt(DownloadPrebuiltInput {
-                context: ToolContext {
+                context: PluginContext {
                     version: VersionSpec::parse("latest").unwrap(),
                     ..Default::default()
                 },
@@ -207,7 +207,7 @@ environment:
 
         let _ = plugin
             .download_prebuilt(DownloadPrebuiltInput {
-                context: ToolContext {
+                context: PluginContext {
                     version: VersionSpec::parse("latest").unwrap(),
                     ..Default::default()
                 },
