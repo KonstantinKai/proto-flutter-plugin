@@ -6,7 +6,7 @@
 
 #### Fixes
 
-- Fixed `missing field \`tool_dir\`` failure on recent proto releases, which removed the deprecated `tool_dir` field from the unresolved plugin context.
+- Fixed the `missing field tool_dir` error on recent proto releases, which removed the deprecated `tool_dir` field from the unresolved plugin context.
 
 #### Improvements
 
