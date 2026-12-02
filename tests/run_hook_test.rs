@@ -48,6 +48,14 @@ mod flutter_tool {
         assert!(run_hook(&["channel", "--all"]).await.is_ok());
         assert!(run_hook(&["channel", "-a"]).await.is_ok());
         assert!(run_hook(&["channel", "--help"]).await.is_ok());
+        assert!(run_hook(&["-v", "channel"]).await.is_ok());
+        assert!(run_hook(&["--verbose", "channel", "--all"]).await.is_ok());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn allows_option_values_named_channel() {
+        assert!(run_hook(&["-d", "channel", "run"]).await.is_ok());
+        assert!(run_hook(&["-v"]).await.is_ok());
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -57,6 +65,10 @@ mod flutter_tool {
             &["channel", "my-branch"][..],
             &["channel", "beta", "--cache-artifacts"][..],
             &["channel", "--cache-artifacts", "beta"][..],
+            &["-v", "channel", "beta"][..],
+            &["--suppress-analytics", "--verbose", "channel", "beta"][..],
+            &["-d", "emulator-5554", "channel", "beta"][..],
+            &["--device-id=emulator-5554", "channel", "beta"][..],
         ] {
             let error = run_hook(args).await.expect_err("should be blocked");
 

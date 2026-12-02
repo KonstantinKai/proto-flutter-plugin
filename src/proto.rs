@@ -203,21 +203,50 @@ pub fn detect_version_files(_: ()) -> FnResult<Json<DetectVersionOutput>> {
     }))
 }
 
+/// Global `flutter` options that take their value as the next argument
+/// (`-d emulator`), so that argument must not be mistaken for the subcommand.
+const GLOBAL_OPTIONS_WITH_VALUE: &[&str] = &[
+    "-d",
+    "--device-id",
+    "--local-engine",
+    "--local-engine-host",
+    "--local-engine-src-path",
+    "--local-web-sdk",
+    "--wrap-column",
+];
+
+/// Splits off the subcommand, skipping any global options before it, so that
+/// `flutter -v channel beta` resolves to `channel` just like `flutter channel beta`.
+fn split_subcommand(args: &[String]) -> Option<(&String, &[String])> {
+    let mut index = 0;
+
+    while let Some(arg) = args.get(index) {
+        if !arg.starts_with('-') {
+            return Some((arg, &args[index + 1..]));
+        }
+
+        index += if GLOBAL_OPTIONS_WITH_VALUE.contains(&arg.as_str()) {
+            2
+        } else {
+            1
+        };
+    }
+
+    None
+}
+
 #[plugin_fn]
 pub fn pre_run(Json(input): Json<RunHook>) -> FnResult<Json<RunHookResult>> {
-    let args = &input.passthrough_args;
-
     // `flutter channel` on its own, and with listing flags (`--all`, `-a`,
     // `--help`), is read-only and safe to run. A positional argument is a
     // channel or branch name, which git-checkouts the SDK in place and
     // de-syncs proto's managed install, so it must be rejected.
-    if args
-        .split_first()
+    if split_subcommand(&input.passthrough_args)
         .is_some_and(|(cmd, rest)| cmd == "channel" && rest.iter().any(|arg| !arg.starts_with('-')))
     {
         return Err(plugin_err!(PluginError::Message(format!(
-                "{NAME} does not support channel switching with proto. Please use `proto install flutter beta` or check it out with git manually instead. See https://docs.flutter.dev/release/archive#main-channel"
-            ))));
+            "{NAME} does not support channel switching with proto. Please use `proto install flutter beta` or check it out with git manually instead. See https://docs.flutter.dev/release/archive#main-channel"
+        ))));
     }
 
     Ok(Json(RunHookResult::default()))

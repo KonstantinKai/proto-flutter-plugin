@@ -66,13 +66,12 @@ base-url = "https://storage.googleapis.com/flutter_infra_release/releases"
 ## Notes
 
 - Supports version aliases: `stable`, `beta`, `latest`
-- Does not support channel switching via `flutter channel` — use `proto install flutter beta` instead
 - Only includes stable and beta channel versions with non-zero MAJOR part
 - Respects platform and architecture compatibility when listing versions
 
 ## Hooks
 
-Flutter plugin does not support hooks.
+A `pre_run` hook blocks channel switching. `flutter channel` and `flutter channel --all` list channels as usual, but `flutter channel <name>` is rejected, including when global options come first (`flutter -v channel beta`): switching runs a git checkout inside the proto-managed SDK, so the installed version no longer matches what proto tracks. Use `proto install flutter beta` instead.
 
 ## Contributing
 
