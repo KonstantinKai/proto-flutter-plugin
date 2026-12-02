@@ -5,6 +5,10 @@
 - Fixed a crash when running `flutter` or `dart` with no arguments. ([#7](https://github.com/KonstantinKai/proto-flutter-plugin/pull/7))
 - `flutter channel` and `flutter channel --all` now list channels instead of being blocked; switching is still rejected, including when the channel name comes after other flags or global options come first (`flutter -v channel beta`).
 
+#### Thanks
+
+- [@amxfonseca](https://github.com/amxfonseca) for reporting the crash ([#6](https://github.com/KonstantinKai/proto-flutter-plugin/issues/6)) and fixing it ([#7](https://github.com/KonstantinKai/proto-flutter-plugin/pull/7)).
+
 ## 0.4.0
 
 #### Breaking
