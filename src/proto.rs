@@ -4,7 +4,7 @@ use extism_pdk::*;
 use proto_pdk::*;
 use schematic::SchemaBuilder;
 
-use crate::{Fvmrc, FlutterDist, FlutterPluginConfig, PubspecYaml};
+use crate::{FlutterDist, FlutterPluginConfig, Fvmrc, PubspecYaml};
 
 #[host_fn]
 extern "ExtismHost" {
@@ -205,15 +205,22 @@ pub fn detect_version_files(_: ()) -> FnResult<Json<DetectVersionOutput>> {
 
 #[plugin_fn]
 pub fn pre_run(Json(input): Json<RunHook>) -> FnResult<Json<RunHookResult>> {
-    let result = RunHookResult::default();
     let args = &input.passthrough_args;
 
-    match args[0].as_str() {
-        "channel" if args.len() == 2 => Err(plugin_err!(PluginError::Message(format!(
-            "{NAME} does not support channel switching with proto. Please use `proto install flutter beta` or check it out with git manually instead. See https://docs.flutter.dev/release/archive#main-channel"
-        )))),
-        _ => Ok(Json(result))
+    // `flutter channel` on its own, and with listing flags (`--all`, `-a`,
+    // `--help`), is read-only and safe to run. A positional argument is a
+    // channel or branch name, which git-checkouts the SDK in place and
+    // de-syncs proto's managed install, so it must be rejected.
+    if args
+        .split_first()
+        .is_some_and(|(cmd, rest)| cmd == "channel" && rest.iter().any(|arg| !arg.starts_with('-')))
+    {
+        return Err(plugin_err!(PluginError::Message(format!(
+                "{NAME} does not support channel switching with proto. Please use `proto install flutter beta` or check it out with git manually instead. See https://docs.flutter.dev/release/archive#main-channel"
+            ))));
     }
+
+    Ok(Json(RunHookResult::default()))
 }
 
 #[plugin_fn]
